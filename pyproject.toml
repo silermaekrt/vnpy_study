@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veighna1-trader"
+version = "0.1.0"
+description = "Production-grade automated trading framework on vn.py"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "vnpy==4.3.0",
+    "vnpy_ctastrategy==1.4.1",
+    "vnpy_ctabacktester>=1.0.0",
+    "SQLAlchemy>=2.0.0",
+    "pymysql>=1.1.0",
+    "alembic>=1.13.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "PyYAML>=6.0.0",
+    "loguru>=0.7.0",
+    "tenacity>=8.2.0",
+    "plotly>=5.22.0",
+    "pandas>=2.2.0",
+    "tqdm>=4.66.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src/*"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingTypeStubs = false

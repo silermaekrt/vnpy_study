@@ -1,0 +1,33 @@
+env: dev
+
+logging:
+  level: INFO
+  dir: ./output/logs
+
+mysql:
+  host: localhost
+  port: 3306
+  user: root
+  password: "zjt123456"
+  database: vnpy
+  charset: utf8mb4
+
+strategies:
+  - strategy_id: demo_double_ma_backtest
+    class_name: BacktestDoubleMaStrategy
+    vt_symbol: "sc2609.INE"
+    enabled: true
+    params:
+      fast_window: 5
+      slow_window: 20
+      trade_size: 1
+
+backtest:
+  output_dir: ./output/backtest
+  start: "2026-04-20"
+  end: "2026-04-28"
+  rate: 0.0003
+  slippage: 1
+  size: 10
+  pricetick: 1
+  capital: 100000

@@ -1,0 +1,83 @@
+env: dev
+
+logging:
+  level: INFO
+  dir: ./output/logs
+
+mysql:
+  host: localhost
+  port: 3306
+  user: root
+  password: "zjt123456"
+  database: vnpy
+  charset: utf8mb4
+
+trading:
+  # 网关类的导入路径（用于 main_engine.add_gateway）
+  # 例如：vnpy_ctp.gateway.ctp 或 vnpy_ib.gateway.ib 等（视你实际安装的网关包）
+  gateway_module: "vnpy_ctp.gateway"
+  gateway_class: "CtpGateway"
+
+  # 使用的交易网关名字（取决于你 add_gateway 时使用的 gateway_name）
+  # 例如 CTP 常见是 "CTP"，IB 常见是 "IB" 等
+  gateway_name: "CTP"
+
+  # 网关连接参数（字段随网关不同而不同）
+  gateway_setting:
+    用户名: "261486"
+    密码: "@Zjt841018"
+    经纪商代码: "9999"
+    交易服务器: "182.254.243.31:30001"
+    行情服务器: "182.254.243.31:30011"
+    产品名称: "simnow_client_test"
+    授权编码: "0000000000000000"
+    产品信息: ""
+
+  # 策略交易允许的合约白名单（vt_symbol 格式：symbol.EXCHANGE）
+  # 留空 = 不限制；非空时仅名单内合约可交易
+  contract_allowlist: []
+
+  # 交易时段（本地时区），支持多个窗口
+  trading_time_windows:
+    - start: "09:00:00"
+      end: "11:30:00"
+    - start: "13:30:00"
+      end: "15:00:00"
+
+risk:
+  # 组合级别最大名义金额（近似 = price * volume * size）
+  max_notional: 200000
+  # 单笔最大名义金额
+  max_order_notional: 50000
+  # 下单频率限制（每策略每合约）
+  max_orders_per_minute: 20
+
+strategies:
+  # 支持多个策略实例（可不同合约/参数/风控）
+  # strategy_id 必须唯一
+  - strategy_id: demo_double_ma_live
+    class_name: LiveDoubleMaStrategy
+    vt_symbol: "sc2609.INE"
+    enabled: true
+    params:
+      fast_window: 5
+      slow_window: 20
+      trade_size: 1
+    limits:
+      max_notional: 50000
+      trading_time_windows:
+        - start: "09:00:00"
+          end: "15:00:00"
+
+backtest:
+  output_dir: ./output/backtest
+  # 回测区间（示例）
+  start: "2023-01-01"
+  end: "2023-06-01"
+  # 手续费/滑点/合约乘数等（会逐步细化）
+  rate: 0.0003
+  slippage: 1
+  size: 10
+  pricetick: 1
+  capital: 100000
+
