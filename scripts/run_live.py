@@ -22,7 +22,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts._bootstrap import bootstrap_src_path
-
 bootstrap_src_path()
 
 from src.veighna1_trader.core.logging import setup_logging

@@ -18,6 +18,7 @@ bootstrap_src_path()
 from vnpy.event import EventEngine
 from vnpy.trader.engine import MainEngine
 from vnpy.trader.constant import Exchange
+from vnpy.trader.event import EVENT_CONTRACT
 from vnpy.trader.object import SubscribeRequest
 from vnpy_ctp import CtpGateway
 
@@ -52,7 +53,6 @@ def main():
         if contract_count[0] <= 10:
             print(f"  合约 {contract_count[0]}: {contract.symbol}.{contract.exchange.value} | {contract.name}")
 
-    from vnpy.trader.event import EVENT_CONTRACT
     event_engine.register(EVENT_CONTRACT, on_contract)
 
     print("\n[1] 正在连接 CTP...")

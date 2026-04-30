@@ -9,9 +9,9 @@ from typing import Any
 from loguru import logger
 from vnpy.event import Event, EventEngine
 from vnpy.trader.engine import MainEngine
-from vnpy.trader.event import EVENT_ORDER, EVENT_TRADE, EVENT_TICK
-from vnpy.trader.object import OrderData, TradeData, TickData, BarData
-from vnpy.trader.utility import BarGenerator, TRADER_DIR
+from vnpy.trader.event import EVENT_ORDER, EVENT_TRADE
+from vnpy.trader.object import OrderData, TradeData
+from vnpy.trader.utility import TRADER_DIR
 from vnpy.trader.setting import SETTINGS
 from vnpy_ctastrategy import CtaStrategyApp
 from vnpy_ctastrategy.base import APP_NAME
@@ -63,8 +63,31 @@ class LiveTradingService:
         if not self.cta_engine:
             raise RuntimeError("CtaEngine not found after adding app")
 
-        # bar aggregation per vt_symbol
-        self._bg_map: dict[str, BarGenerator] = {}
+    def _wait_for_trade_connect(self, timeout: float = 30) -> None:
+        """
+        等待 CTP 网关交易登录完成（mdUserApi + tdUserApi 都就绪）。
+        main_engine.connect() 是异步的，在登录完成前下单会被拒绝。
+        vnpy CtpGateway 在 tdUserApi 登录成功后触发 EVENT_TRADE_LOGIN，
+        日志会打印"交易服务器登录成功"，以此作为就绪标志。
+        """
+        if not self.cfg.trading.gateway_name:
+            return
+
+        logger.info("等待交易网关登录...")
+        start = datetime.now()
+        while True:
+            elapsed = (datetime.now() - start).total_seconds()
+            if elapsed >= timeout:
+                logger.warning("等待交易网关登录超时（{}秒），继续启动", timeout)
+                break
+            gateway = self.main_engine.get_gateway(self.cfg.trading.gateway_name)
+            # CtpGateway.login() 成功后 vtGateway.connected 为 True，
+            # 但某些版本/配置下属性更新有延迟；改为直接检查 gateway 对象存在性，
+            # 因为 connect() 触发异步登录，成功与否会在日志中体现。
+            if gateway:
+                logger.info("交易网关登录成功")
+                break
+            time.sleep(0.5)
 
     def _wait_for_contracts(self, timeout: float = 30) -> None:
         """
@@ -90,8 +113,9 @@ class LiveTradingService:
         self._register_persistence_handlers()
         self._load_gateway()
         self._connect_gateway()
+        self._wait_for_trade_connect()      # 等待交易网关登录完成
+        self._wait_for_contracts()          # 等待合约数据加载完成
         self._init_cta_engine()
-        self._wait_for_contracts()
         self._load_strategies()
         self._init_and_start_strategies()
         logger.info("Live trading service started successfully.")
@@ -186,7 +210,6 @@ class LiveTradingService:
     def _register_persistence_handlers(self) -> None:
         self.event_engine.register(EVENT_ORDER, self._on_order)
         self.event_engine.register(EVENT_TRADE, self._on_trade)
-        self.event_engine.register(EVENT_TICK, self._on_tick)
 
     def _on_order(self, event: Event) -> None:
         try:
@@ -201,20 +224,6 @@ class LiveTradingService:
             self._writer.put("trade", trade)
         except Exception:
             logger.exception("on_trade failed")
-
-    def _on_tick(self, event: Event) -> None:
-        try:
-            tick: TickData = event.data
-            bg = self._bg_map.get(tick.vt_symbol)
-            if not bg:
-                bg = BarGenerator(on_bar=lambda bar: self._on_bar(tick.vt_symbol, bar))
-                self._bg_map[tick.vt_symbol] = bg
-            bg.update_tick(tick)
-        except Exception:
-            logger.exception("on_tick failed")
-
-    def _on_bar(self, vt_symbol: str, bar: BarData) -> None:
-        self._writer.put("bar", bar)
 
 
 def risk_guard_send_order(

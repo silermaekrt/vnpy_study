@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime
 from queue import Queue, Empty
 from threading import Event, Thread
@@ -148,25 +148,21 @@ class PersistenceWriter:
 
         if ev.kind == "strategy_state":
             s: StrategyStateRecord = ev.payload
-            # upsert: try insert then update on conflict (portable fallback)
-            existing = (
-                session.query(DbStrategyState)
-                .filter(DbStrategyState.strategy_id == s.strategy_id)
-                .one_or_none()
-            )
-            if existing:
-                existing.vt_symbol = s.vt_symbol
-                existing.updated_at = s.updated_at
-                existing.state = s.state
-            else:
-                session.add(
-                    DbStrategyState(
-                        strategy_id=s.strategy_id,
-                        vt_symbol=s.vt_symbol,
-                        updated_at=s.updated_at,
-                        state=s.state,
-                    )
+            # INSERT ... ON DUPLICATE KEY UPDATE：单次往返完成 upsert（性能最优）
+            session.execute(
+                DbStrategyState.__table__.insert(
+                    {
+                        "strategy_id": s.strategy_id,
+                        "vt_symbol": s.vt_symbol,
+                        "updated_at": s.updated_at,
+                        "state": s.state,
+                    }
+                ).prefix_with("IGNORE").on_duplicate_key_update(
+                    vt_symbol=s.vt_symbol,
+                    updated_at=s.updated_at,
+                    state=s.state,
                 )
+            )
             return
 
         raise ValueError(f"unknown persist kind: {ev.kind}")

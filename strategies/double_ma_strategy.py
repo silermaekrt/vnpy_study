@@ -177,9 +177,6 @@ class LiveDoubleMaStrategy(CtaTemplate, DoubleMaStrategyMixin):
 
         self.put_event()
 
-    def _get_db(self):
-        return None  # removed, using inline get_database() calls
-
     def _load_today_history_from_db(self) -> None:
         """
         加载数据库中该合约最新的历史K线，用于 warmup 初始化。
